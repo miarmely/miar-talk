@@ -13,14 +13,80 @@ const bool SERVER_USE_SSL = true;
 const int SPEAKER_BCLK = 5;
 const int SPEAKER_LRC = 6;
 const int SPEAKER_DIN = 7;
-const float SPEAKER_VOLUME = 0.5f;
+const float SPEAKER_VOLUME = 1.0f;
 
 const int SAMPLE_RATE = 16000; // 16 kHz
 
-I2SClass speaker;
+const int MIC_SCK = 15;
+const int MIC_WS = 16;
+const int MIC_SD = 17;
+const float MIC_GAIN = 1.0f;
+
+const int PTT_PIN = 18; // touch sensor pin
+
 WebSocketsClient webSocket;
+I2SClass speaker;
+I2SClass microphone;
+
+bool isTransmitting = false;
 
 // custom functions
+void setupSpeaker()
+{
+    speaker.setPins(
+        SPEAKER_BCLK,
+        SPEAKER_LRC,
+        SPEAKER_DIN);
+
+    // if setup failed
+    if (!speaker.begin(
+            I2S_MODE_STD,
+            SAMPLE_RATE,
+            I2S_DATA_BIT_WIDTH_16BIT,
+            I2S_SLOT_MODE_STEREO))
+    {
+        Serial.println("Speaker initialization failed!");
+
+        while (true)
+            delay(1000);
+    }
+
+    Serial.println("Speaker initialized!");
+}
+
+void setupMicrophone()
+{
+    microphone.setPins(
+        MIC_SCK,
+        MIC_WS,
+        -1,
+        MIC_SD);
+
+    if (!microphone.begin(
+            I2S_MODE_STD,
+            SAMPLE_RATE,
+            I2S_DATA_BIT_WIDTH_32BIT,
+            I2S_SLOT_MODE_MONO,
+            I2S_STD_SLOT_LEFT))
+    {
+        Serial.println("Microphone initialization failed!");
+
+        while (true)
+            delay(1000);
+    }
+
+    Serial.println("Microphone initialized!");
+}
+
+void setupButton()
+{
+    pinMode(
+        PTT_PIN,
+        INPUT);
+
+    Serial.println("Button initialized!");
+}
+
 void playAudio(
     uint8_t *payload,
     size_t length)
@@ -53,6 +119,35 @@ void playAudio(
         Serial.println("Incomplete audio playback!");
 }
 
+void captureAudio()
+{
+    int32_t rawSamples[320];
+    int16_t pcmSamples[320];
+
+    // read microphono
+    size_t bytesRead = microphone.readBytes(
+        reinterpret_cast<char *>(rawSamples),
+        sizeof(rawSamples));
+
+    if (bytesRead != sizeof(rawSamples))
+        return;
+
+    if (!isTransmitting || !webSocket.isConnected())
+        return;
+
+    for (int i = 0; i < 320; i++)
+    {
+        int32_t sample = (rawSamples[i] >> 16) * MIC_GAIN;
+
+        pcmSamples[i] = static_cast<int16_t>(
+            constrain(sample, -32768, 32767));
+    }
+
+    webSocket.sendBIN(
+        reinterpret_cast<uint8_t *>(pcmSamples),
+        sizeof(pcmSamples));
+}
+
 void onWebSocketEvent(
     WStype_t type,
     uint8_t *payload,
@@ -69,7 +164,9 @@ void onWebSocketEvent(
         break;
 
     case WStype_BIN:
-        playAudio(payload, length);
+        if (!isTransmitting)
+            playAudio(payload, length);
+
         break;
 
     case WStype_ERROR:
@@ -81,29 +178,6 @@ void onWebSocketEvent(
     }
 }
 
-void setupSpeaker()
-{
-    speaker.setPins(
-        SPEAKER_BCLK,
-        SPEAKER_LRC,
-        SPEAKER_DIN);
-
-    // if setup failed
-    if (!speaker.begin(
-            I2S_MODE_STD,
-            SAMPLE_RATE,
-            I2S_DATA_BIT_WIDTH_16BIT,
-            I2S_SLOT_MODE_STEREO))
-    {
-        Serial.println("Speaker initialization failed!");
-
-        while (true)
-            delay(1000);
-    }
-
-    Serial.println("Speaker initialized!");
-}
-
 // built-in functions
 void setup()
 {
@@ -111,6 +185,7 @@ void setup()
     delay(2000);
 
     setupSpeaker();
+    setupMicrophone();
 
     // connect to WiFi
     WiFi.mode(WIFI_STA);
@@ -140,5 +215,10 @@ void setup()
 
 void loop()
 {
+    // if "touch sensor" touched
+    isTransmitting = digitalRead(PTT_PIN) == HIGH;
+
     webSocket.loop();
+
+    captureAudio();
 }
