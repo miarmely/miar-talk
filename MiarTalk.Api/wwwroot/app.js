@@ -60,7 +60,7 @@ let nextPlaybackTime = 0;
             socket.binaryType = "arraybuffer";
 
             socket.onopen = () => {
-                statusText.textContent = "Connected";
+                statusText.textContent = "Bağlandın";
                 talkBtn.disabled = false;
             }
 
@@ -78,9 +78,6 @@ let nextPlaybackTime = 0;
 
             // set "audio processor"
             processor.port.onmessage = (event) => {
-                // TEMP !!!
-                console.log("Sending audio:", event.data.byteLength);
-
                 // send "audio msg" to socket
                 if (isTalking
                     && socket.readyState === WebSocket.OPEN)
@@ -104,7 +101,6 @@ let nextPlaybackTime = 0;
     talkBtn.onpointercancel = stopTalking;
     talkBtn.onlostpointercapture = stopTalking;
 
-
     // window
     window.addEventListener("blur", stopTalking);
 }
@@ -118,7 +114,7 @@ function startTalking() {
     processor?.port.postMessage(true);
 
     talkBtn.classList.add("active");
-    statusText.textContent = "Talking...";
+    statusText.textContent = "Konuşuyorsun...";
 }
 
 function stopTalking() {
@@ -128,7 +124,7 @@ function stopTalking() {
     talkBtn.classList.remove("active");
 
     if (socket?.readyState === WebSocket.OPEN)
-        statusText.textContent = "Connected";
+        statusText.textContent = "Bağlandın";
 }
 
 function playAudio(data) {
@@ -165,7 +161,6 @@ function playAudio(data) {
 
     source.start(nextPlaybackTime);
 
-
     nextPlaybackTime += audioBuffer.duration;
 }
 
@@ -189,7 +184,7 @@ function disconnect() {
 
     // others
     nextPlaybackTime = 0;
-    statusText.textContent = "Disconnected";
+    statusText.textContent = "Bağlantı yok";
     connectBtn.disabled = false;
     talkBtn.disabled = true;
 }

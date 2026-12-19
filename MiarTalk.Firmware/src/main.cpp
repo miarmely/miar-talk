@@ -6,8 +6,9 @@
 #include "secrets.h"
 
 // variables
-const uint16_t SERVER_PORT = 5000;
+const uint16_t SERVER_PORT = 443;
 const char *SERVER_PATH = "/ws";
+const bool SERVER_USE_SSL = true;
 
 const int SPEAKER_BCLK = 5;
 const int SPEAKER_LRC = 6;
@@ -127,10 +128,11 @@ void setup()
     Serial.println(WiFi.localIP());
 
     // start "web socket" connection"
-    webSocket.begin(
-        SERVER_HOST,
-        SERVER_PORT,
-        SERVER_PATH);
+    if (SERVER_USE_SSL)
+        webSocket.beginSSL(SERVER_HOST, SERVER_PORT, SERVER_PATH);
+
+    else
+        webSocket.begin(SERVER_HOST, SERVER_PORT, SERVER_PATH);
 
     webSocket.onEvent(onWebSocketEvent);
     webSocket.setReconnectInterval(3000);
