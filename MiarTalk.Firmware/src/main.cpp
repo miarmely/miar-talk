@@ -12,6 +12,7 @@ const char *SERVER_PATH = "/ws";
 const int SPEAKER_BCLK = 5;
 const int SPEAKER_LRC = 6;
 const int SPEAKER_DIN = 7;
+const float SPEAKER_VOLUME = 0.5f;
 
 const int SAMPLE_RATE = 16000; // 16 kHz
 
@@ -36,7 +37,7 @@ void playAudio(
     // start with %20 volume
     for (int i = 0; i < 320; i++)
     {
-        int16_t sample = monoSamples[i] / 5;
+        int16_t sample = monoSamples[i] * SPEAKER_VOLUME;
 
         stereoSamples[i * 2] = sample;
         stereoSamples[(i * 2) + 1] = sample;
