@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MIAR Talk</title>
+
+    <style>
+        body {
+            padding: 40px;
+            background: #111;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+
+            & button {
+                padding: 16px 30px;
+                border: none;
+                border-radius: 12px;
+                cursor: pointer;
+                font-size: 18px;
+                color: white;
+                touch-action: none;
+                user-select: none;
+
+                &#connect {
+                    background: #333;
+                }
+
+                &#talk {
+                    background: #2563eb;
+
+                    &.active {
+                        background: #dc2626;
+                    }
+                }
+
+                &:disabled {
+                    opacity: 0.4;
+                }
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <h1>MIAR Talk</h1>
+
+    <p id="status">Disconnected</p>
+
+    <button id="connect">Connect</button>
+    <button id="talk" disabled>Hold to Talk</button>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
